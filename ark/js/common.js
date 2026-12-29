@@ -53,7 +53,7 @@ vec3 fogged(vec3 c,vec3 wp){ c=safe(c); vec3 v=wp-cameraPosition; float dist=len
 float groundAt(vec2 p){ return texture2D(uHM,p/1400.+.5).r; }
 `;
 
-export function patch(mat, { vHead = '', vBegin = '', fHead = '', fColor = '', fNormal = '', fEmissive = '', uniforms = {} } = {}, key = '') {
+export function patch(mat, { vHead = '', vBegin = '', fHead = '', fColor = '', fNormal = '', fRough = '', fEmissive = '', uniforms = {} } = {}, key = '') {
   mat.onBeforeCompile = (s) => {
     Object.assign(s.uniforms, U, uniforms);
     s.vertexShader = s.vertexShader
@@ -68,6 +68,7 @@ export function patch(mat, { vHead = '', vBegin = '', fHead = '', fColor = '', f
     s.fragmentShader = s.fragmentShader
       .replace('#include <common>', `#include <common>\n${GLSL}\nvarying vec3 vW;\n${fHead}`)
       .replace('#include <color_fragment>', `#include <color_fragment>\n${fColor}`)
+      .replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>\n${fRough}`)
       .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>\n${fNormal}`)
       .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>\n${fEmissive}`)
       .replace('#include <opaque_fragment>', `outgoingLight=fogged(outgoingLight,vW);\n#include <opaque_fragment>`);
