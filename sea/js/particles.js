@@ -49,5 +49,13 @@ export function makeParticles(q, uPx) {
     vec4 mv=viewMatrix*vec4(vP,1.); gl_Position=projectionMatrix*mv; gl_PointSize=min(uPx*mix(6.,24.,land)*(.5+life)/max(.5,-mv.z),500.);
   }`, `${PUFF} gl_FragColor=vec4(fogged(vec3(.42,.27,.16),vP),a);`, THREE.NormalBlending);
   g.add(dust); g.userData.army = army;
+  // low dust kicked up by feet, hooves and wheels: a ring buffer of puffs, each born where a foot fell
+  { const n = q.puffs, P = new Float32Array(n * 4).fill(-1e3), S = new Float32Array(n * 4), geo = new THREE.BufferGeometry(), a = new THREE.BufferAttribute(P, 4).setUsage(THREE.DynamicDrawUsage), b = new THREE.BufferAttribute(S, 4).setUsage(THREE.DynamicDrawUsage); let k = 0;
+    const src = points(1, 5, px, `attribute vec4 aP,aV; void main(){ float t=(uTime-aP.w)/aV.z; vA=0.; vR=aV.w; vP=aP.xyz; if(t<0.||t>1.){ gl_Position=vec4(2.,2.,2.,1.); gl_PointSize=0.; return; }
+      float e=1.-exp(-t*3.); vP+=vec3(aV.x*e+uTime*0.+t*.5,.10+aV.y*e*.55,.35*e*sin(aV.w)); float dc=distance(vP,cameraPosition); vA=smoothstep(0.,.10,t)*pow(1.-t,1.6)*.30*smoothstep(1.2,5.,dc)*(1.-smoothstep(70.,130.,dc)); vR=aV.w+t*.7;
+      vec4 mv=viewMatrix*vec4(vP,1.); gl_Position=projectionMatrix*mv; gl_PointSize=min(uPx*aV.y*(.7+1.7*e)/max(.5,-mv.z),300.); }`,
+      `${PUFF} vec3 v=normalize(vP-cameraPosition); float s=pow(max(dot(v,uSunDir),0.),4.); gl_FragColor=vec4(fogged(vec3(.50,.335,.20)*(.55+.45*uHorizon.r)+uSunCol*(.05+.30*s),vP),a);`, THREE.NormalBlending);
+    geo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(n * 3), 3)); geo.setAttribute('aS', new THREE.BufferAttribute(new Float32Array(n * 4), 4)); geo.setAttribute('aP', a); geo.setAttribute('aV', b); src.geometry = geo; src.renderOrder = 4; g.add(src);
+    g.userData.puff = (x, y, z, size) => { P.set([x, y, z, U.uTime.value], k * 4); S.set([(Math.random() - .5) * size, size, 1.5 + Math.random() * 1.6, Math.random() * 6.28], k * 4); k = (k + 1) % n; a.needsUpdate = b.needsUpdate = true; }; }
   return g;
 }

@@ -56,11 +56,13 @@ vec3 skyBase(vec3 d){
 }
 vec3 haze(vec3 d){ return skyBase(normalize(vec3(d.x,max(d.y,0.)*.6+.03,d.z))); }
 vec3 safe(vec3 c){ return (c.x>=0.&&c.y>=0.&&c.z>=0.)?min(c,vec3(40.)):vec3(0.); }
-vec3 fogged(vec3 c,vec3 wp){ c=safe(c);
-  vec3 v=wp-cameraPosition; float dist=length(v);
-  float f=1.-exp(-pow(dist*uFog,1.35));
+// Haze lies low: it thickens near the ground and separates one plane of the scene from the next.
+vec3 foggedK(vec3 c,vec3 wp,float k){ c=safe(c);
+  vec3 v=wp-cameraPosition; float dist=length(v), low=exp(-max(wp.y-1.,0.)*.055)*smoothstep(25.,140.,dist);
+  float f=1.-exp(-pow(dist*uFog*k*(1.+.34*low),1.35));
   return mix(c,haze(v/dist),f);
 }
+vec3 fogged(vec3 c,vec3 wp){ return foggedK(c,wp,1.); }
 float wob(float x){ return (1.3*sin(x*.13)+.7*sin(x*.31+.4)+.35*sin(x*.83+2.))*smoothstep(0.,7.,abs(x))+smoothstep(24.,90.,abs(x))*(6.*sin(x*.021)+3.*sin(x*.047+1.)); }
 float bed(float z){ return -13.*pow(max(0.,sin(3.14159265*clamp(-z/L,0.,1.))),.8); }
 float part(float d){ return smoothstep(0.,70.,uFront-max(d,0.))*(1.-smoothstep(0.,60.,uClose-d)); }
@@ -76,7 +78,7 @@ vec3 waterBody(float depth){
 }`;
 
 // Injects the shared GLSL + aerial perspective into a standard (lit, shadowed) material.
-export function patch(mat, { vHead = '', vBegin = '', fHead = '', fColor = '', fNormal = '', fRough = '', fEmissive = '', uniforms = {} } = {}, key = '') {
+export function patch(mat, { vHead = '', vBegin = '', fHead = '', fColor = '', fNormal = '', fRough = '', fEmissive = '', fog = 1, uniforms = {} } = {}, key = '') {
   mat.onBeforeCompile = (s) => {
     Object.assign(s.uniforms, U, uniforms);
     s.vertexShader = s.vertexShader
@@ -94,7 +96,7 @@ export function patch(mat, { vHead = '', vBegin = '', fHead = '', fColor = '', f
       .replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>\n${fRough}`)
       .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>\n${fNormal}`)
       .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>\n${fEmissive}`)
-      .replace('#include <opaque_fragment>', `outgoingLight=fogged(outgoingLight,vW);\n#include <opaque_fragment>`);
+      .replace('#include <opaque_fragment>', `outgoingLight=foggedK(outgoingLight,vW,${fog.toFixed(2)});\n#include <opaque_fragment>`);
   };
   mat.customProgramCacheKey = () => key;
   return mat;

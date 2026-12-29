@@ -38,7 +38,7 @@ export const LIGHT_FORM = 'figure';
 
 // Quality tiers. `auto` steps down if the frame rate is low.
 export const QUALITY = {
-  high:   { dpr: 1.75, shadow: 2048, people: 210, mist: 1700, drops: 1500, bloom: true,  rays: true,  terrainX: 74, terrainZ: 2.0, waterU: 120, waterZ: 300, army: 44, foot: 72, cloth: 44 },
-  medium: { dpr: 1.35, shadow: 1024, people: 130, mist: 800,  drops: 700,  bloom: true,  rays: false, terrainX: 58, terrainZ: 2.6, waterU: 92,  waterZ: 230, army: 32, foot: 48, cloth: 30 },
-  low:    { dpr: 1.0,  shadow: 1024, people: 80,  mist: 420,  drops: 300,  bloom: false, rays: false, terrainX: 46, terrainZ: 3.4, waterU: 72,  waterZ: 180, army: 24, foot: 32, cloth: 24 },
+  high:   { dpr: 1.75, shadow: 2048, people: 210, mist: 1700, drops: 1500, bloom: true,  rays: true,  terrainX: 74, terrainZ: 2.0, waterU: 120, waterZ: 300, army: 44, foot: 72, cloth: 44, near: 26, puffs: 420 },
+  medium: { dpr: 1.35, shadow: 1024, people: 130, mist: 800,  drops: 700,  bloom: true,  rays: false, terrainX: 58, terrainZ: 2.6, waterU: 92,  waterZ: 230, army: 32, foot: 48, cloth: 30, near: 18, puffs: 260 },
+  low:    { dpr: 1.0,  shadow: 1024, people: 80,  mist: 420,  drops: 300,  bloom: false, rays: false, terrainX: 46, terrainZ: 3.4, waterU: 72,  waterZ: 180, army: 24, foot: 32, cloth: 24, near: 12, puffs: 120 },
 };

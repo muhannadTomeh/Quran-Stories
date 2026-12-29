@@ -29,16 +29,16 @@ const LOOK = {
 };
 
 const GradeShader = {
-  uniforms: { tDiffuse: { value: null }, uSun: { value: new THREE.Vector3(.5, .5, 0) }, uT: { value: 0 }, uAsp: { value: 1 }, uHurt: { value: 0 } },
+  uniforms: { tDiffuse: { value: null }, uSun: { value: new THREE.Vector3(.5, .5, 0) }, uT: { value: 0 }, uAsp: { value: 1 }, uHurt: { value: 0 }, uWarm: { value: 1 } },
   vertexShader: 'varying vec2 vUv; void main(){ vUv=uv; gl_Position=vec4(position.xy,0.,1.); }',
-  fragmentShader: `uniform sampler2D tDiffuse; uniform vec3 uSun; uniform float uT,uAsp,uHurt; varying vec2 vUv;
+  fragmentShader: `uniform sampler2D tDiffuse; uniform vec3 uSun; uniform float uT,uAsp,uHurt,uWarm; varying vec2 vUv;
   float h(vec2 p){ return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453); }
   void main(){ vec3 c=max(texture2D(tDiffuse,vUv).rgb,0.);
     if(uHurt>.01){ float o=uHurt*.011; vec2 sw=vec2(sin(uT*2.1),cos(uT*1.7))*o; vec3 b=vec3(0.); for(int i=0;i<8;i++){ float a=float(i)*.785; b+=texture2D(tDiffuse,vUv+sw*(i<4?1.:-1.)+vec2(cos(a),sin(a))*o*.8).rgb; } c=mix(c,max(b/8.,0.),min(1.,uHurt*1.2)); c=mix(c,vec3(dot(c,vec3(.3,.6,.1))),uHurt*.45); }
     #ifdef RAYS
     if(uSun.z>.01){ vec2 dl=(uSun.xy-vUv)/22.; vec2 p=vUv+dl*h(vUv+fract(uT)); vec3 a=vec3(0.); float w=1.; for(int i=0;i<20;i++){ vec3 s=texture2D(tDiffuse,clamp(p,0.,1.)).rgb; a+=min(max(s-.95,0.),vec3(2.))*w; w*=.94; p+=dl; } c+=a*.030*uSun.z; }
     #endif
-    c=mix(vec3(dot(c,vec3(.2126,.7152,.0722))),c,1.14); c=pow(max(c,0.)/.18,vec3(1.1))*.18;
+    c=mix(vec3(dot(c,vec3(.2126,.7152,.0722))),c,1.14); c=pow(max(c,0.)/.18,vec3(1.13))*.18; { float l=dot(c,vec3(.2126,.7152,.0722)); c+=vec3(.0055,.0025,-.0005)*(1.-smoothstep(0.,.16,l))*uWarm; }
     vec2 q=(vUv-.5)*vec2(min(uAsp,1.4),1.); c*=1.-.55*smoothstep(.25,1.05,length(q));
     c*=1.+(h(vUv*913.+fract(uT*7.))-.5)*.05; gl_FragColor=vec4(c,1.); }`,
 };
@@ -63,7 +63,7 @@ export class Game {
     await wait(.25); this.scene.add(makeSky(), makeTerrain(q));
     await wait(.45); this.scene.add(makeWater(q)); this.uPx = { value: 800 }; this.parts = makeParticles(q, this.uPx); this.scene.add(this.parts);
     await wait(.58); this.crowd = new Crowd([await asset('man', q), await asset('woman', q), await asset('bearer', q)], q); this.army = new Army(await asset('chariot'), await asset('soldier', q), q); this.helper = new Helper(await asset('helper'), await asset('reach'), await asset('ownArm')); this.king = new Pharaoh({ car: await asset('royalChariot'), man: await asset('pharaoh'), wheel: await asset('wheel'), shield: await asset('shield'), spear: await asset('spear') }); this.beads = new Beads(); this.scene.add(this.king.group, this.beads.m); this.light = makeLight(); this.scene.add(this.helper.group, this.light); this.scene.add(this.crowd.group, this.army.group);
-    await wait(.72); this.scene.add(makeProps({ rock: await asset('rock'), palm: await asset('palm'), egypt: await asset('egypt') }, q));
+    await wait(.72); this.scene.add(makeProps({ rocks: await asset('rocks'), palms: await asset('palms'), block: await asset('block'), tuft: await asset('tuft'), egypt: await asset('egypt') }, q));
     const s = this.sun = new THREE.DirectionalLight(0xffffff, 3); s.castShadow = true; s.shadow.mapSize.set(q.shadow, q.shadow); const c = s.shadow.camera; c.left = c.bottom = -34; c.right = c.top = 34; c.near = 1; c.far = 240; s.shadow.bias = -.0006; s.shadow.normalBias = .05; s.shadow.radius = 3;
     this.hemi = new THREE.HemisphereLight(0x88aacc, 0x7a5a3a, 1.2); this.scene.add(s, s.target, this.hemi);
     this.makeComposer(); this.resize(); addEventListener('resize', () => this.resize()); addEventListener('keydown', (e) => { if (/^(KeyE|Space|Enter)$/.test(e.code)) this.grab(); });
@@ -269,14 +269,23 @@ export class Game {
       const l = U.uLight.value, near = this.phase === 'miracle' ? 1 : sstep(4, 7.5, Math.hypot(eye.x - l.x, eye.z - l.z)); l.w += ((SHOW_LIGHT ? (this.lightTo || 0) : 0) * near - l.w) * Math.min(1, dt * 1.1); l.y += (Math.max(groundY(l.x, l.z), -20) + 1 - l.y) * Math.min(1, dt * 4); this.light.userData.apply(this.cam); this.lightAt = { x: l.x, z: l.z, on: l.w, eye: this.phase in { salvation: 1, drown: 1, after: 1 } ? { x: 4, z: -L - 43 } : eye };
     }
     const block = c.enabled ? P : this.phase === 'fall' ? { x: this.cam.position.x, z: this.cam.position.z - .6 } : this.phase === 'pursuit' && pt > 5.8 ? eye : null;
-    this.crowd.update(dt, this.t, block, this.lightAt); if (this.phase in { pursuit: 1, flee: 1, fall: 1, rise: 1, sea: 1, crossing: 1, salvation: 1 }) { this.king.group.visible = army.mesh.visible && !(this.phase === 'pursuit' && pt > 5.8); this.king.p.z = army.z - 6; this.king.p.x = 0; } else if (this.phase !== 'drown') this.king.group.visible = false;
-    army.update(dt); this.king.update(dt); this.beads.update(dt); this.helper.update(dt);
+    this.crowd.update(dt, this.t, block, this.lightAt, this.cam); if (this.phase in { pursuit: 1, flee: 1, fall: 1, rise: 1, sea: 1, crossing: 1, salvation: 1 }) { this.king.group.visible = army.mesh.visible && !(this.phase === 'pursuit' && pt > 5.8); this.king.p.z = army.z - 6; this.king.p.x = 0; } else if (this.phase !== 'drown') this.king.group.visible = false;
+    army.update(dt, this.cam); this.king.update(dt); this.kick_(dt, eye); this.beads.update(dt); this.helper.update(dt);
     if (this.phase === 'fall' && this.armU > .01) { const h = this.helper.hand, r = new V(1, 0, 0).applyQuaternion(this.cam.quaternion), dn = new V(0, -1, 0).applyQuaternion(this.cam.quaternion), fw = this.cam.getWorldDirection(new V()), tgt = h.clone().lerp(eye.clone().addScaledVector(fw, .7).addScaledVector(dn, .16), this.held ? 0 : .35), dirA = tgt.clone().sub(eye.clone().addScaledVector(r, .16).addScaledVector(dn, .30)).normalize(); const el = tgt.clone().addScaledVector(dirA, -.40).addScaledVector(dn, (1 - this.armU) * .45 + this.armD * .7).addScaledVector(fw, -(1 - this.armU) * .15); this.helper.reachFrom(el, el.clone().add(dirA), this.armD < .98); } else this.helper.own.visible = false;
     // shadow camera follows, snapped to texels so shadows do not swim
     const tx = 68 / this.q.shadow, fx = Math.round((eye.x + dir.x * 20) / tx) * tx, fz = Math.round((eye.z + dir.z * 20) / tx) * tx; this.sun.target.position.set(fx, groundY(fx, fz), fz); this.sun.position.copy(this.sun.target.position).addScaledVector(U.uSunDir.value, 120);
-    this.sun.color.setRGB(1, a.sun[1] * .75 + .28, a.sun[2] * .8 + .2); this.sun.intensity = a.key * (1 - .45 * a.s); this.hemi.intensity = a.amb; this.hemi.color.setRGB(...a.zen.map((v, i) => v * 1.3 + a.hor[i] * .4)); this.hemi.groundColor.setRGB(...a.hor.map((v) => v * .42));
+    this.sun.color.setRGB(1, a.sun[1] * .75 + .28, a.sun[2] * .8 + .2); this.sun.intensity = a.key * 1.22 * (1 - .40 * a.s); this.hemi.intensity = a.amb; this.hemi.color.setRGB(...a.zen.map((v, i) => v * [1.15, .95, .78][i] + a.hor[i] * .40)); this.hemi.groundColor.setRGB(a.hor[0] * .56, a.hor[1] * .47, a.hor[2] * .40);
     if (this.under) { this.sun.color.setRGB(.95, 1, .72); this.sun.intensity = 3.4; this.hemi.color.setRGB(.22, .5, .48); this.hemi.groundColor.setRGB(.02, .10, .12); this.hemi.intensity = 2.2; }
     this.mix(eye); this.fx(dt); this.report(P);
+  }
+  // feet and wheels near the lens lift a little sand; the rate is capped, so a crowd costs no more than a few people
+  kick_(dt, eye) {
+    if (this.under) return; const puff = this.parts.userData.puff, near = (p, r) => Math.abs(p.x - eye.x) < r && Math.abs(p.z - eye.z) < r, dry = (z) => z > 3 || z < -L - 4; let left = this.q.puffs * dt * .55 + (this.kr || 0);
+    const L0 = this.crowd.list, A = this.army; for (let i = 0; i < 40 && left >= 1; i++) {
+      const p = L0[Math.random() * L0.length | 0]; if (p.v > .8 && dry(p.z) && near(p, 65) && Math.random() < p.v / 5) { puff(p.x + (Math.random() - .5) * .4, groundY(p.x, p.z), p.z + .2, .45 + p.v * .13); left--; }
+      if (A.mesh.visible && A.run > .3 && left >= 1) { const c = Math.random() < .7 ? A.s : A.f, a = c[Math.random() * c.length | 0]; if (near(a, 110)) { const w = c === A.s; puff(a.x + (Math.random() - .5) * (w ? 1.6 : .4), groundY(a.x, a.z), a.z + (w ? .6 : .2), w ? 1.7 : .9); left--; } }
+    }
+    this.kr = Math.min(3, left);
   }
   emitHurt(v) { const r = Math.round(v * 20) / 20; if (r !== this.lh) { this.lh = r; this.emit({ hurt: r }); } }
   // moment-to-moment effects: hooves, wheels, cries, heartbeat
@@ -301,6 +310,6 @@ export class Game {
     const f = 1 - this.fade; this.r.toneMappingExposure = 1.02 * f * f; if (this.fade >= 1) { this.r.toneMappingExposure = 0; }
     if (!this.composer) { this.r.render(this.scene, this.cam); return; }
     const s = U.uSunDir.value.clone().multiplyScalar(1000).add(this.cam.position).project(this.cam), g = this.grade.uniforms; const fwd = this.cam.getWorldDirection(new V()).dot(U.uSunDir.value);
-    g.uSun.value.set(s.x * .5 + .5, s.y * .5 + .5, sstep(.45, .9, fwd)); g.uT.value = this.t % 10; g.uHurt.value = this.hurt || 0; g.uAsp.value = this.cam.aspect; this.composer.render();
+    g.uSun.value.set(s.x * .5 + .5, s.y * .5 + .5, sstep(.45, .9, fwd)); g.uT.value = this.t % 10; g.uHurt.value = this.hurt || 0; g.uAsp.value = this.cam.aspect; g.uWarm.value = this.under ? 0 : 1; this.composer.render();
   }
 }

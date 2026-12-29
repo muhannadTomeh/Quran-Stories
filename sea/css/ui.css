@@ -62,3 +62,7 @@ kbd{font:600 14px 'IBM Plex Sans Arabic',sans-serif;border:1px solid rgba(11,26,
 @keyframes pop{from{opacity:0;transform:translate(-50%,14px)}}
 .flash{position:absolute;inset:0;pointer-events:none;background:radial-gradient(circle at 50% 40%,#dff3ee,#6fb9b5 60%,#1d5a62)}
 .home{display:inline-flex;align-items:center;min-height:48px;color:inherit;text-decoration:none}
+.verse blockquote{text-shadow:0 0 2px rgba(var(--shade),.9),0 2px 14px rgba(var(--shade),.95)}
+.verse{background:linear-gradient(to top,rgba(var(--shade),.92),rgba(var(--shade),.72) 52%,transparent)}
+@media(pointer:coarse) and (orientation:portrait){.verse,.cine .verse{top:auto;bottom:0;padding:80px 18px calc(8.5vh + 72px);background:linear-gradient(to top,rgba(var(--shade),.92),rgba(var(--shade),.72) 58%,transparent)}}
+@media(pointer:coarse) and (orientation:landscape){.verse{background:linear-gradient(rgba(var(--shade),.86),rgba(var(--shade),.66) 60%,transparent)}}
